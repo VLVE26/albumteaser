@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECHOS DU NÉANT — 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#040405;
+  --silver:#cdd3d8;
+  --silver-dim:#7d868d;
+  --blood:#b3261e;
+  --scan:#1b2a33;
+  --glass:rgba(205,211,216,0.06);
+  --line:rgba(205,211,216,0.12);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html{scroll-behavior:smooth;}
+
+body{
+  background:var(--void);
+  color:var(--silver);
+  font-family:'JetBrains Mono', monospace;
+  overflow-x:hidden;
+  cursor:crosshair;
+}
+
+@font-face{
+  font-family:'Oswald';
+  src:local('Oswald');
+}
+
+/* ===== GLOBAL OVERLAYS ===== */
+.grain{
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:9998;
+  opacity:0.05;
+  mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grainShift 0.4s steps(4) infinite;
+}
+@keyframes grainShift{
+  0%{transform:translate(0,0)}
+  25%{transform:translate(-1%,1%)}
+  50%{transform:translate(1%,-1%)}
+  75%{transform:translate(-1%,-1%)}
+  100%{transform:translate(0,0)}
+}
+
+.scanlines{
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:9997;
+  background:repeating-linear-gradient(
+    to bottom,
+    rgba(0,0,0,0) 0px,
+    rgba(0,0,0,0.18) 1px,
+    rgba(0,0,0,0) 2px,
+    rgba(0,0,0,0) 3px
+  );
+  mix-blend-mode:multiply;
+}
+
+.vignette{
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:9996;
+  background:radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,0.75) 100%);
+}
+
+.crt-flicker{
+  position:fixed;inset:0;
+  pointer-events:none;
+  z-index:9999;
+  background:rgba(180,200,220,0.02);
+  animation:flicker 6s infinite;
+}
+@keyframes flicker{
+  0%,100%{opacity:0}
+  48%{opacity:0}
+  49%{opacity:1}
+  50%{opacity:0}
+  72%{opacity:0}
+  73%{opacity:.6}
+  74%{opacity:0}
+}
+
+/* ===== BOOT SCREEN ===== */
+#boot{
+  position:fixed;inset:0;
+  background:#000;
+  z-index:10000;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:opacity 1.2s ease;
+}
+#boot.hide{opacity:0;pointer-events:none;}
+
+.crt-screen{
+  position:relative;
+  width:100%;height:100%;
+  background:#000;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+}
+.crt-screen.power-on{
+  animation:powerOn 1.4s ease forwards;
+}
+@keyframes powerOn{
+  0%{transform:scaleY(0.002) scaleX(1.2);filter:brightness(30);opacity:0;}
+  6%{transform:scaleY(0.02) scaleX(1.05);filter:brightness(25);opacity:1;}
+  14%{transform:scaleY(0.4) scaleX(1);filter:brightness(8);}
+  30%{transform:scaleY(1.05) scaleX(0.98);filter:brightness(3);}
+  45%{transform:scaleY(0.97);filter:brightness(1.6);}
+  60%{transform:scaleY(1.01);filter:brightness(1.1);}
+  100%{transform:scaleY(1) scaleX(1);filter:brightness(1);}
+}
+
+.static-canvas{
+  position:absolute;inset:0;
+  width:100%;height:100%;
+  opacity:0;
+}
+.static-canvas.show{
+  opacity:1;
+  animation:staticFade 2.6s ease forwards;
+}
+@keyframes staticFade{
+  0%{opacity:1}
+  70%{opacity:1}
+  100%{opacity:0}
+}
+
+.boot-text{
+  position:absolute;
+  font-family:'JetBrains Mono',monospace;
+  color:#9fd4e6;
+  font-size:11px;
+  letter-spacing:3px;
+  text-align:center;
+  opacity:0;
+  text-shadow:0 0 8px rgba(120,200,230,0.6);
+  animation:bootTextIn 0.6s ease forwards;
+  animation-delay:1.6s;
+}
+@keyframes bootTextIn{
+  to{opacity:0.85;}
+}
+
+.skip-hint{
+  position:absolute;
+  bottom:30px;right:30px;
+  font-size:10px;
+  letter-spacing:2px;
+  color:var(--silver-dim);
+  opacity:0;
+  animation:bootTextIn 0.6s ease forwards;
+  animation-delay:2.4s;
+  cursor:pointer;
+  border:1px solid var(--line);
+  padding:8px 14px;
+  z-index:10001;
+}
+.skip-hint:hover{color:var(--silver);border-color:var(--silver);}
+
+/* ===== MAIN CONTAINER ===== */
+#main{
+  position:relative;
+  z-index:1;
+  opacity:0;
+}
+#main.reveal{
+  opacity:1;
+  transition:opacity 1.5s ease;
+}
+
+/* ===== TYPOGRAPHY ===== */
+h1,h2,.display{
+  font-family:'Oswald','Arial Narrow',sans-serif;
+  font-weight:600;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+}
+
+/* ===== SECTION GENERAL ===== */
+section{
+  min-height:100vh;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:80px 24px;
+  overflow:hidden;
+}
+
+.noise-bg{
+  position:absolute;inset:0;
+  background:#000;
+  z-index:0;
+  overflow:hidden;
+}
+.noise-bg .bg-img{
+  position:absolute;inset:-2px;
+  background-size:cover;
+  background-position:center;
+  filter:brightness(0.35) contrast(1.2) saturate(0.7);
+  transform:scale(1.06);
+  transition:transform 0.1s linear;
+}
+.noise-bg::after{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(180deg, rgba(4,4,5,0.4) 0%, rgba(4,4,5,0.85) 100%);
+}
+
+/* ===== HERO / CHAPTER 0 ===== */
+#hero .bg-img{
+  background-image:url('ChatGPT_Image_13_juin_2026__19_29_47.png');
+}
+.hero-content{
+  position:relative;z-index:2;
+  text-align:center;
+}
+.eyebrow{
+  font-size:11px;
+  letter-spacing:6px;
+  color:var(--blood);
+  margin-bottom:20px;
+  opacity:0.9;
+}
+.title-main{
+  font-size:clamp(48px,11vw,140px);
+  line-height:0.95;
+  color:var(--silver);
+  position:relative;
+  text-shadow:0 0 40px rgba(150,180,200,0.15);
+}
+.title-main .glitch-layer{
+  position:absolute;top:0;left:0;width:100%;
+  color:var(--blood);
+  opacity:0;
+  mix-blend-mode:screen;
+}
+.title-main:hover .glitch-layer{
+  animation:glitchText 0.3s steps(2,end) infinite;
+}
+@keyframes glitchText{
+  0%{opacity:0.6;transform:translate(2px,-1px);clip-path:inset(0 0 60% 0);}
+  50%{opacity:0.4;transform:translate(-3px,1px);clip-path:inset(40% 0 20% 0);}
+  100%{opacity:0;transform:translate(0,0);}
+}
+.subtitle{
+  margin-top:24px;
+  font-size:13px;
+  letter-spacing:4px;
+  color:var(--silver-dim);
+}
+.scroll-cue{
+  position:absolute;
+  bottom:40px;
+  font-size:10px;
+  letter-spacing:3px;
+  color:var(--silver-dim);
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.scroll-cue .line{
+  width:1px;height:40px;
+  background:linear-gradient(to bottom, var(--silver-dim), transparent);
+  animation:scrollPulse 2s ease-in-out infinite;
+}
+@keyframes scrollPulse{
+  0%,100%{transform:scaleY(1);opacity:0.6}
+  50%{transform:scaleY(0.6);opacity:1}
+}
+
+/* ===== CHAPTER LABELS ===== */
+.chapter-label{
+  position:relative;z-index:2;
+  font-size:11px;
+  letter-spacing:5px;
+  color:var(--blood);
+  margin-bottom:18px;
+  display:flex;align-items:center;gap:14px;
+}
+.chapter-label::before{
+  content:'';
+  display:block;width:30px;height:1px;
+  background:var(--blood);
+}
+
+.chapter-title{
+  position:relative;z-index:2;
+  font-size:clamp(32px,6vw,76px);
+  color:var(--silver);
+  text-align:center;
+  margin-bottom:30px;
+}
+
+.chapter-text{
+  position:relative;z-index:2;
+  max-width:620px;
+  font-size:14px;
+  line-height:2;
+  color:var(--silver-dim);
+  text-align:center;
+  letter-spacing:0.5px;
+}
+
+/* ===== ARCHIVE GRID (CH 1) ===== */
+#archive .bg-img{
+  background-image:url('Gemini_Generated_Image_m4kam8m4kam8m4ka.png');
+  opacity:0.5;
+}
+.archive-grid{
+  position:relative;z-index:2;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+  max-width:1000px;
+  width:100%;
+  margin-top:40px;
+}
+.archive-tile{
+  aspect-ratio:4/3;
+  border:1px solid var(--line);
+  background:#0a0c0e;
+  position:relative;
+  overflow:hidden;
+  opacity:0;
+  transform:translateY(40px) scale(0.96);
+  transition:opacity 0.9s ease, transform 0.9s ease, border-color 0.4s;
+}
+.archive-tile.in{
+  opacity:1;
+  transform:translateY(0) scale(1);
+}
+.archive-tile img{
+  width:100%;height:100%;
+  object-fit:cover;
+  filter:grayscale(0.3) contrast(1.15) brightness(0.85);
+  transition:filter 0.4s, transform 0.6s;
+}
+.archive-tile:hover img{
+  filter:grayscale(0) contrast(1.3) brightness(1);
+  transform:scale(1.04);
+}
+.archive-tile:hover{border-color:var(--silver-dim);}
+.tile-tag{
+  position:absolute;bottom:10px;left:10px;
+  font-size:9px;letter-spacing:2px;
+  color:var(--silver);
+  background:rgba(0,0,0,0.55);
+  padding:4px 8px;
+  border:1px solid var(--line);
+  opacity:0;
+  transition:opacity 0.3s;
+}
+.archive-tile:hover .tile-tag{opacity:1;}
+.tile-noise{
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 2px);
+  pointer-events:none;
+  opacity:0.4;
+}
+
+/* ===== STUDIO CHAPTER (CH 2) ===== */
+#studio .bg-img{
+  background-image:url('5873187938869382704.jpg');
+}
+.studio-layout{
+  position:relative;z-index:2;
+  display:flex;
+  gap:60px;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:center;
+  max-width:1100px;
+}
+.studio-frame{
+  width:340px;
+  border:1px solid var(--line);
+  position:relative;
+  overflow:hidden;
+}
+.studio-frame img{
+  width:100%;display:block;
+  filter:contrast(1.15) brightness(0.8);
+}
+.vhs-overlay{
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg, rgba(0,255,255,0.02) 0px, transparent 2px, rgba(255,0,80,0.02) 4px);
+  mix-blend-mode:screen;
+  animation:vhsRoll 4s linear infinite;
+}
+@keyframes vhsRoll{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(100%)}
+}
+.studio-copy{
+  max-width:380px;
+}
+.studio-copy p{
+  font-size:13px;line-height:2;
+  color:var(--silver-dim);
+  letter-spacing:0.5px;
+  margin-bottom:18px;
+}
+.lyric-fragment{
+  font-family:'Oswald',sans-serif;
+  font-size:22px;
+  letter-spacing:0.08em;
+  color:var(--silver);
+  border-left:2px solid var(--blood);
+  padding-left:18px;
+  margin:24px 0;
+  filter:blur(0px);
+  position:relative;
+}
+.lyric-fragment::after{
+  content:attr(data-redact);
+  position:absolute;left:18px;top:0;
+  color:var(--blood);
+  background:var(--blood);
+  -webkit-text-fill-color:transparent;
+  opacity:0;
+}
+.lyric-fragment.censor span{
+  background:var(--silver-dim);
+  color:transparent;
+  border-radius:2px;
+  padding:0 2px;
+  cursor:pointer;
+  transition:color 0.2s, background 0.2s;
+}
+.lyric-fragment.censor span:hover{
+  color:var(--blood);
+  background:transparent;
+}
+
+/* ===== TRACKLIST CHAPTER (CH 3) ===== */
+#tracklist .bg-img{
+  background-image:url('5873187938869382705.jpg');
+  opacity:0.35;
+}
+.tracklist-wrap{
+  position:relative;z-index:2;
+  max-width:760px;width:100%;
+  margin-top:30px;
+}
+.track-row{
+  display:flex;
+  align-items:baseline;
+  gap:18px;
+  padding:11px 0;
+  border-bottom:1px solid var(--line);
+  font-size:14px;
+  letter-spacing:2px;
+  color:var(--silver-dim);
+  cursor:default;
+  transition:color 0.25s, padding-left 0.25s;
+}
+.track-row:hover{
+  color:var(--silver);
+  padding-left:10px;
+  border-bottom-color:var(--silver-dim);
+}
+.track-num{
+  font-size:11px;
+  color:var(--blood);
+  width:28px;
+}
+.track-name{flex:1;font-family:'Oswald',sans-serif;text-transform:uppercase;}
+.track-name .decrypt{display:inline-block;}
+.track-status{
+  font-size:9px;
+  letter-spacing:2px;
+  color:var(--silver-dim);
+  opacity:0.5;
+}
+
+/* ===== CLUE / EASTER EGG CHAPTER (CH 4) ===== */
+#clues{
+  background:#000;
+}
+.terminal{
+  position:relative;z-index:2;
+  width:100%;max-width:760px;
+  border:1px solid var(--line);
+  background:rgba(10,12,14,0.6);
+  padding:30px;
+  font-size:12px;
+  line-height:1.9;
+  color:#8fd6c8;
+  text-shadow:0 0 6px rgba(140,220,200,0.25);
+  min-height:280px;
+}
+.terminal .prompt::before{content:'> ';color:var(--blood);}
+.terminal .line-typed{
+  white-space:pre-wrap;
+  border-right:2px solid #8fd6c8;
+  animation:caretBlink 1s steps(1) infinite;
+}
+@keyframes caretBlink{
+  50%{border-color:transparent}
+}
+.coord-link{
+  color:var(--silver);
+  text-decoration:underline dotted var(--blood);
+  cursor:pointer;
+}
+.hidden-symbol{
+  position:absolute;
+  font-size:9px;
+  color:var(--blood);
+  opacity:0;
+  cursor:pointer;
+  transition:opacity 0.3s;
+  letter-spacing:2px;
+}
+.hidden-symbol:hover, .hidden-symbol.found{opacity:0.7;}
+.hidden-symbol.s1{top:14px;right:18px;}
+.hidden-symbol.s2{bottom:14px;left:18px;}
+
+.egg-counter{
+  position:relative;z-index:2;
+  margin-top:22px;
+  font-size:10px;
+  letter-spacing:3px;
+  color:var(--silver-dim);
+}
+.egg-counter span{color:var(--blood);}
+
+/* ===== FINAL / COUNTDOWN ===== */
+/* finale has no background image — pure black */
+.finale-grid{
+  position:relative;z-index:2;
+  text-align:center;
+}
+.finale-year{
+  font-size:clamp(60px,16vw,200px);
+  color:var(--silver);
+  line-height:0.9;
+  position:relative;
+}
+.finale-tag{
+  font-size:11px;
+  letter-spacing:6px;
+  color:var(--silver-dim);
+  margin-top:10px;
+  margin-bottom:50px;
+}
+.countdown{
+  display:flex;
+  gap:24px;
+  justify-content:center;
+  margin-bottom:60px;
+  flex-wrap:wrap;
+}
+.cd-unit{
+  display:flex;flex-direction:column;align-items:center;
+  min-width:80px;
+}
+.cd-num{
+  font-family:'Oswald',sans-serif;
+  font-size:clamp(32px,6vw,56px);
+  color:var(--silver);
+  letter-spacing:0.05em;
+  text-shadow:0 0 20px rgba(180,200,220,0.2);
+}
+.cd-label{
+  font-size:10px;
+  letter-spacing:3px;
+  color:var(--silver-dim);
+  margin-top:8px;
+}
+
+.enter-btn{
+  position:relative;
+  display:inline-block;
+  padding:20px 60px;
+  font-family:'Oswald',sans-serif;
+  font-size:14px;
+  letter-spacing:6px;
+  color:var(--silver);
+  background:transparent;
+  border:1px solid var(--silver-dim);
+  text-decoration:none;
+  cursor:pointer;
+  overflow:hidden;
+  transition:color 0.4s, border-color 0.4s, letter-spacing 0.4s;
+}
+.enter-btn::before{
+  content:'';
+  position:absolute;inset:0;
+  background:var(--blood);
+  transform:translateY(101%);
+  transition:transform 0.4s ease;
+  z-index:-1;
+}
+.enter-btn:hover{
+  color:#fff;
+  border-color:var(--blood);
+  letter-spacing:8px;
+}
+.enter-btn:hover::before{
+  transform:translateY(0);
+}
+.enter-btn:active::before{
+  transform:translateY(0) scaleY(1.5);
+}
+
+.finale-foot{
+  margin-top:50px;
+  font-size:10px;
+  letter-spacing:3px;
+  color:var(--silver-dim);
+  opacity:0.6;
+}
+
+/* glitch shift utility, applied randomly via JS */
+.glitch-shift{
+  animation:rgbShift 0.18s linear;
+}
+@keyframes rgbShift{
+  0%{ text-shadow: 2px 0 var(--blood), -2px 0 #1ec8c8; }
+  100%{ text-shadow: none; }
+}
+
+/* responsive */
+@media(max-width:720px){
+  .archive-grid{grid-template-columns:repeat(2,1fr);}
+  .studio-layout{flex-direction:column;}
+  .studio-frame{width:100%;max-width:340px;}
+  .countdown{gap:14px;}
+  .cd-unit{min-width:60px;}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important; transition:none !important;}
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT / CRT POWER ON -->
+<div id="boot">
+  <div class="crt-screen" id="crtScreen">
+    <canvas class="static-canvas" id="staticCanvas"></canvas>
+    <div class="boot-text" id="bootText">SIGNAL DETECTED<br>TUNING...</div>
+  </div>
+  <div class="skip-hint" id="skipHint">SKIP INTRO</div>
+</div>
+
+<!-- GLOBAL OVERLAYS -->
+<div class="grain"></div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div class="crt-flicker"></div>
+
+<!-- MAIN EXPERIENCE -->
+<div id="main">
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="noise-bg"><div class="bg-img"></div></div>
+    <div class="hero-content">
+      <div class="eyebrow">ELHARRAOUI ALAE — PROD</div>
+      <h1 class="title-main" data-text="ECHOS DU NÉANT">
+        ECHOS DU NÉANT
+        <span class="glitch-layer" aria-hidden="true">ECHOS DU NÉANT</span>
+      </h1>
+      <div class="subtitle">FIRST ALBUM OF BEATS · 2026</div>
+    </div>
+    <div class="scroll-cue"><div class="line"></div>SCROLL TO ENTER ARCHIVE</div>
+  </section>
+
+  <!-- CHAPTER 01 — THE ARCHIVE -->
+  <section id="archive">
+    <div class="noise-bg"><div class="bg-img"></div></div>
+    <div class="chapter-label">CHAPTER 01 — THE ARCHIVE</div>
+    <h2 class="chapter-title">FRAGMENTS RECOVERED</h2>
+    <p class="chapter-text">
+      Des bandes oubliées, des écrans morts, des nuits sans sommeil. Chaque image est une preuve —
+      un instant volé au néant avant qu'il ne soit effacé.
+    </p>
+    <div class="archive-grid">
+      <div class="archive-tile"><img src="ChatGPT_Image_13_juin_2026__19_29_47.png" alt=""><div class="tile-noise"></div><div class="tile-tag">FILE_001 — STATIC ROOM</div></div>
+      <div class="archive-tile"><img src="5873187938869382704.jpg" alt=""><div class="tile-noise"></div><div class="tile-tag">FILE_002 — INSOMNIA</div></div>
+      <div class="archive-tile"><img src="Gemini_Generated_Image_m4kam8m4kam8m4ka.png" alt=""><div class="tile-noise"></div><div class="tile-tag">FILE_003 — GLITCH WALL</div></div>
+      <div class="archive-tile"><img src="5873187938869382705.jpg" alt=""><div class="tile-noise"></div><div class="tile-tag">FILE_004 — TRACK LIST</div></div>
+      <div class="archive-tile"><img src="ChatGPT_Image_13_juin_2026__19_29_47.png" alt="" style="object-position:50% 80%;"><div class="tile-noise"></div><div class="tile-tag">FILE_005 — COMING SOON</div></div>
+      <div class="archive-tile"><img src="Gemini_Generated_Image_m4kam8m4kam8m4ka.png" alt="" style="object-position:80% 30%;"><div class="tile-noise"></div><div class="tile-tag">FILE_006 — THE FACE</div></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 02 — THE STUDIO -->
+  <section id="studio">
+    <div class="noise-bg"><div class="bg-img"></div></div>
+    <div class="chapter-label">CHAPTER 02 — THE STUDIO</div>
+    <h2 class="chapter-title" style="margin-bottom:50px;">3H DU MATIN</h2>
+    <div class="studio-layout">
+      <div class="studio-frame">
+        <img src="5873187938869382704.jpg" alt="Studio session">
+        <div class="vhs-overlay"></div>
+      </div>
+      <div class="studio-copy">
+        <p>
+          Casque sur les oreilles, MPC allumé, la ville dort mais lui ne dort jamais.
+          Chaque pad frappé est une cicatrice. Chaque silence, une question sans réponse.
+        </p>
+        <div class="lyric-fragment censor" id="lyricA">
+          "<span data-reveal="dans le silence">██████████</span> j'entends ma propre voix..."
+        </div>
+        <p style="font-size:11px;letter-spacing:2px;color:var(--silver-dim);">
+          [ FRAGMENT NON VÉRIFIÉ — CLIQUEZ POUR DÉCRYPTER ]
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 03 — TRACKLIST -->
+  <section id="tracklist">
+    <div class="noise-bg"><div class="bg-img"></div></div>
+    <div class="chapter-label">CHAPTER 03 — THE TRANSMISSION</div>
+    <h2 class="chapter-title">ECHOS DU NÉANT</h2>
+    <p class="chapter-text" style="margin-bottom:10px;">20 fréquences. 20 vérités. Toutes ne sont pas encore décryptées.</p>
+    <div class="tracklist-wrap" id="tracklistWrap"></div>
+  </section>
+
+  <!-- CHAPTER 04 — CLUES / TERMINAL -->
+  <section id="clues">
+    <div class="noise-bg"></div>
+    <div class="chapter-label">CHAPTER 04 — SIGNAL INTERCEPT</div>
+    <h2 class="chapter-title" style="margin-bottom:30px;">DÉCODAGE EN COURS</h2>
+    <div class="terminal" id="terminal">
+      <span class="hidden-symbol s1" id="symbol1">✶</span>
+      <span class="hidden-symbol s2" id="symbol2">𓂀</span>
+      <div id="terminalOutput"></div>
+    </div>
+    <div class="egg-counter">EASTER EGGS DÉCOUVERTS : <span id="eggCount">0</span> / 3</div>
+  </section>
+
+  <!-- FINALE -->
+  <section id="finale">
+    <div class="noise-bg"></div>
+    <div class="finale-grid">
+      <div class="chapter-label" style="justify-content:center;">CHAPTER 05 — ARRIVÉE</div>
+      <div class="finale-year">2026</div>
+      <div class="finale-tag">EVERY SCREEN TELLS A STORY.</div>
+      <div class="countdown" id="countdown">
+        <div class="cd-unit"><div class="cd-num" id="cd-days">--</div><div class="cd-label">JOURS</div></div>
+        <div class="cd-unit"><div class="cd-num" id="cd-hours">--</div><div class="cd-label">HEURES</div></div>
+        <div class="cd-unit"><div class="cd-num" id="cd-mins">--</div><div class="cd-label">MIN</div></div>
+        <div class="cd-unit"><div class="cd-num" id="cd-secs">--</div><div class="cd-label">SEC</div></div>
+      </div>
+      <button class="enter-btn" id="enterBtn">ENTER THE WORLD</button>
+      <div class="finale-foot" id="finaleFoot">ELHARRAOUI ALAE PROD · ECHOS DU NÉANT · PARENTAL ADVISORY — EXPLICIT CONTENT</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============ BOOT SEQUENCE: CRT POWER ON + STATIC ============ */
+(function(){
+  const boot = document.getElementById('boot');
+  const crt = document.getElementById('crtScreen');
+  const canvas = document.getElementById('staticCanvas');
+  const skip = document.getElementById('skipHint');
+  const main = document.getElementById('main');
+  const ctx = canvas.getContext('2d');
+
+  function resize(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function drawStatic(){
+    const w = canvas.width, h = canvas.height;
+    const imgData = ctx.createImageData(w,h);
+    for(let i=0;i<imgData.data.length;i+=4){
+      const v = Math.random()*255;
+      const blueShift = 40 + Math.random()*60;
+      imgData.data[i] = v*0.5;
+      imgData.data[i+1] = v*0.7;
+      imgData.data[i+2] = Math.min(255, v + blueShift);
+      imgData.data[i+3] = 255;
+    }
+    ctx.putImageData(imgData,0,0);
+  }
+
+  let staticInterval;
+  let ended = false;
+
+  function endBoot(){
+    if(ended) return;
+    ended = true;
+    clearInterval(staticInterval);
+    boot.classList.add('hide');
+    main.classList.add('reveal');
+    setTimeout(()=>{ boot.style.display='none'; }, 1300);
+  }
+
+  // start power-on animation
+  setTimeout(()=>{
+    crt.classList.add('power-on');
+  }, 50);
+
+  // static noise burst
+  setTimeout(()=>{
+    canvas.classList.add('show');
+    staticInterval = setInterval(drawStatic, 60);
+  }, 250);
+
+  // auto-finish
+  setTimeout(endBoot, 3200);
+
+  // skip
+  skip.addEventListener('click', endBoot);
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') endBoot(); });
+})();
+
+/* ============ SCROLL REVEAL FOR ARCHIVE TILES ============ */
+(function(){
+  const tiles = document.querySelectorAll('.archive-tile');
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach((entry, idx)=>{
+      if(entry.isIntersecting){
+        setTimeout(()=> entry.target.classList.add('in'), idx*90);
+        obs.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.2});
+  tiles.forEach(t=>obs.observe(t));
+})();
+
+/* ============ LYRIC CENSOR REVEAL ============ */
+(function(){
+  const lyric = document.getElementById('lyricA');
+  const span = lyric.querySelector('span');
+  let revealed = false;
+  lyric.addEventListener('click', ()=>{
+    if(revealed) return;
+    revealed = true;
+    span.textContent = span.getAttribute('data-reveal');
+    span.style.background = 'transparent';
+    span.style.color = 'var(--blood)';
+    span.style.cursor = 'default';
+    unlockEgg('lyric');
+  });
+})();
+
+/* ============ TRACKLIST RENDER WITH DECRYPT-ON-VIEW ============ */
+(function(){
+  const tracks = [
+    "Ma Cité","Pharrel","Chaos","Fort","Marroky","Silence","Movie","Avav","Dance","Ma Vie",
+    "Work","Darkness","Vortex","Nostalgie","Savage","Souvenir","Néant","Cyber","Immortal","Hostile"
+  ];
+  const wrap = document.getElementById('tracklistWrap');
+  const charset = "█▓▒░$#%&01ÆØ";
+
+  tracks.forEach((name, i)=>{
+    const row = document.createElement('div');
+    row.className = 'track-row';
+    const num = (i+1).toString().padStart(2,'0');
+    row.innerHTML = `<span class="track-num">${num}</span><span class="track-name"><span class="decrypt" data-final="${name.toUpperCase()}">${name.toUpperCase()}</span></span><span class="track-status">UNTITLED — LOCKED</span>`;
+    wrap.appendChild(row);
+  });
+
+  function scramble(el, final){
+    let frame = 0;
+    const totalFrames = 14;
+    const iv = setInterval(()=>{
+      let out = '';
+      for(let c=0;c<final.length;c++){
+        if(final[c]===' '){ out+=' '; continue; }
+        if(frame/totalFrames > c/final.length){
+          out += final[c];
+        } else {
+          out += charset[Math.floor(Math.random()*charset.length)];
+        }
+      }
+      el.textContent = out;
+      frame++;
+      if(frame > totalFrames + final.length){
+        el.textContent = final;
+        clearInterval(iv);
+      }
+    }, 35);
+  }
+
+  const rows = document.querySelectorAll('.decrypt');
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach((entry, idx)=>{
+      if(entry.isIntersecting){
+        setTimeout(()=> scramble(entry.target, entry.target.getAttribute('data-final')), idx*60);
+        obs.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.4});
+  rows.forEach(r=>obs.observe(r));
+})();
+
+/* ============ TERMINAL TYPED OUTPUT + HIDDEN SYMBOLS ============ */
+(function(){
+  const output = document.getElementById('terminalOutput');
+  const lines = [
+    "> CONNEXION AU SERVEUR FANTÔME...",
+    "> ACCÈS PARTIEL ACCORDÉ.",
+    "> COORDONNÉES INTERCEPTÉES : 33.5731° N, 7.5898° W",
+    "> [LOCALISATION : CASABLANCA — POINT D'ORIGINE]",
+    "> FICHIER AUDIO CORROMPU — RECONSTRUCTION : 41%",
+    "> MESSAGE PARTIEL : \"...j'ai vu l'avenir dans un écran cassé...\"",
+    "> AVERTISSEMENT : NE PAS DIFFUSER AVANT 2026",
+    "> EN ATTENTE D'ORDRES — ECHOS DU NÉANT ▮"
+  ];
+
+  let lineIdx = 0;
+
+  function typeLine(){
+    if(lineIdx >= lines.length) return;
+    const lineEl = document.createElement('div');
+    lineEl.className = 'line-typed';
+    output.appendChild(lineEl);
+    const text = lines[lineIdx];
+    let charIdx = 0;
+    const iv = setInterval(()=>{
+      lineEl.textContent = text.slice(0, charIdx+1);
+      charIdx++;
+      if(charIdx >= text.length){
+        clearInterval(iv);
+        lineEl.classList.remove('line-typed');
+        lineIdx++;
+        setTimeout(typeLine, 350);
+      }
+    }, 22);
+  }
+
+  const obs = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        typeLine();
+        obs.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.3});
+  obs.observe(document.getElementById('terminal'));
+})();
+
+/* ============ EASTER EGG SYSTEM ============ */
+let eggsFound = new Set();
+function unlockEgg(name){
+  if(eggsFound.has(name)) return;
+  eggsFound.add(name);
+  document.getElementById('eggCount').textContent = eggsFound.size;
+}
+
+document.getElementById('symbol1').addEventListener('click', function(){
+  this.classList.add('found');
+  this.title = "33.5731°N 7.5898°W — origine du signal";
+  unlockEgg('symbol1');
+});
+document.getElementById('symbol2').addEventListener('click', function(){
+  this.classList.add('found');
+  this.title = "L'oeil voit ce que l'écran cache.";
+  unlockEgg('symbol2');
+});
+
+// random glitch flashes on title (small chance, ambient)
+setInterval(()=>{
+  const t = document.querySelector('.title-main');
+  if(t && Math.random() < 0.15){
+    t.classList.add('glitch-shift');
+    setTimeout(()=>t.classList.remove('glitch-shift'), 180);
+  }
+}, 1500);
+
+/* ============ COUNTDOWN TO RELEASE ============ */
+(function(){
+  // Target: a fixed future date for the album drop
+  const target = new Date('2026-12-31T00:00:00');
+  function update(){
+    const now = new Date();
+    let diff = target - now;
+    if(diff < 0) diff = 0;
+    const days = Math.floor(diff / (1000*60*60*24));
+    const hours = Math.floor((diff / (1000*60*60)) % 24);
+    const mins = Math.floor((diff / (1000*60)) % 60);
+    const secs = Math.floor((diff / 1000) % 60);
+    document.getElementById('cd-days').textContent = String(days).padStart(3,'0');
+    document.getElementById('cd-hours').textContent = String(hours).padStart(2,'0');
+    document.getElementById('cd-mins').textContent = String(mins).padStart(2,'0');
+    document.getElementById('cd-secs').textContent = String(secs).padStart(2,'0');
+  }
+  update();
+  setInterval(update, 1000);
+})();
+
+/* ============ ENTER THE WORLD BUTTON ============ */
+document.getElementById('enterBtn').addEventListener('click', function(){
+  unlockEgg('enter');
+  const foot = document.getElementById('finaleFoot');
+  foot.textContent = "TRANSMISSION TERMINÉE — REVENEZ EN 2026.";
+  this.textContent = "SIGNAL ENVOYÉ ✓";
+  this.style.borderColor = 'var(--blood)';
+  this.style.color = '#fff';
+  document.body.style.transition = 'filter 0.4s';
+  document.body.style.filter = 'invert(1)';
+  setTimeout(()=>{ document.body.style.filter = 'none'; }, 120);
+});
+
+/* ============ SUBTLE CAMERA DRIFT ON SCROLL (parallax) ============ */
+(function(){
+  window.addEventListener('scroll', ()=>{
+    const bgs = document.querySelectorAll('.bg-img');
+    const y = window.scrollY;
+    bgs.forEach(bg=>{
+      const offset = (y % window.innerHeight) * 0.04;
+      bg.style.transform = `translateY(${offset}px) scale(1.06)`;
+    });
+  });
+})();
+
+/* ============ CONSOLE EASTER EGG ============ */
+console.log("%c33.5731° N, 7.5898° W", "color:#b3261e;font-size:14px;letter-spacing:4px;");
+console.log("%cECHOS DU NÉANT — ne diffusez pas avant 2026.", "color:#cdd3d8;font-size:11px;letter-spacing:2px;");
+</script>
+
+</body>
+</html>
